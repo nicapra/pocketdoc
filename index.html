@@ -40,7 +40,7 @@
       </div>
       <a href="#" onClick="{{ goLabs }}" style="color:{{ labsLinkColor }};font-weight:600;" style-hover="color:var(--color-labs-600);">Labs</a>
       <a href="#" onClick="{{ goSupplements }}" style="color:{{ suppLinkColor }};font-weight:600;" style-hover="color:var(--color-accent-2-600);">Supplements</a>
-      <a href="#" onClick="{{ goProducts }}" style="color:{{ prodLinkColor }};font-weight:600;" style-hover="color:var(--color-accent);">Products</a>
+      <a href="#" onClick="{{ goResources }}" style="color:{{ resLinkColor }};font-weight:600;" style-hover="color:var(--color-accent);">Resources</a>
     </nav>
   </div>
 
@@ -60,10 +60,10 @@
               <path id="pn-ring-supp" d="M -3,100 A 103,103 0 0 1 203,100" fill="none"></path>
               <text onClick="{{ goSupplements }}" style="cursor:pointer;font-size:9px;font-weight:400;letter-spacing:0.14em;text-transform:uppercase;fill:var(--color-accent-2-600);font-family:var(--font-body);"><textPath href="#pn-ring-supp" startOffset="50%" text-anchor="middle">Supplements</textPath></text>
             </g>
-            <g ref="{{ prodRingRef }}" style="transform-origin:100px 100px;transition:transform 0.2s cubic-bezier(0.33,1,0.68,1);">
+            <g ref="{{ resRingRef }}" style="transform-origin:100px 100px;transition:transform 0.2s cubic-bezier(0.33,1,0.68,1);">
               <circle cx="100" cy="100" r="65" fill="none" stroke="var(--color-accent)" stroke-width="1"></circle>
-              <path id="pn-ring-prod" d="M 27,100 A 73,73 0 0 1 173,100" fill="none"></path>
-              <text onClick="{{ goProducts }}" style="cursor:pointer;font-size:9px;font-weight:400;letter-spacing:0.14em;text-transform:uppercase;fill:var(--color-accent);font-family:var(--font-body);"><textPath href="#pn-ring-prod" startOffset="50%" text-anchor="middle">Products</textPath></text>
+              <path id="pn-ring-res" d="M 27,100 A 73,73 0 0 1 173,100" fill="none"></path>
+              <text onClick="{{ goResources }}" style="cursor:pointer;font-size:9px;font-weight:400;letter-spacing:0.14em;text-transform:uppercase;fill:var(--color-accent);font-family:var(--font-body);"><textPath href="#pn-ring-res" startOffset="50%" text-anchor="middle">Resources</textPath></text>
             </g>
             <g ref="{{ labsRingRef }}" style="transform-origin:100px 100px;transition:transform 0.2s cubic-bezier(0.33,1,0.68,1);">
               <circle cx="100" cy="100" r="35" fill="none" stroke="var(--color-labs-600)" stroke-width="1"></circle>
@@ -329,12 +329,12 @@
     </div>
   </sc-if>
 
-  <sc-if value="{{ isProducts }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ isResources }}" hint-placeholder-val="{{ false }}">
     <div style="flex:1;max-width:680px;margin:0 auto;width:100%;padding:var(--space-8) var(--space-4) var(--space-8);box-sizing:border-box;">
-      <h2 style="margin:0 0 var(--space-3);color:var(--color-accent-700);">Products</h2>
-      <p style="opacity:0.85;max-width:560px;line-height:1.7;margin-bottom:var(--space-6);">Vetted products I use at home.</p>
+      <h2 style="margin:0 0 var(--space-3);color:var(--color-accent-700);">Resources</h2>
+      <p style="opacity:0.85;max-width:560px;line-height:1.7;margin-bottom:var(--space-6);">Products, books, and other things I recommend.</p>
 
-      <sc-for list="{{ products }}" as="cat" hint-placeholder-count="3">
+      <sc-for list="{{ resources }}" as="cat" hint-placeholder-count="3">
         <div style="margin-bottom:var(--space-6);">
           <h4 style="font-family:var(--font-body);font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-600);margin-bottom:var(--space-3);">{{ cat.category }}</h4>
           <div style="border:1px solid var(--color-divider);border-radius:var(--radius-lg);overflow:hidden;background:var(--color-surface);">
@@ -414,7 +414,7 @@ const SUPPLEMENTS = [
     testing: `Ask your doc for a Magnesium RBC test (red blood cell). This measures mag inside the cell, not serum. This is where you'll see a deficiency first while blood levels look normal.` },
 ];
 
-const PRODUCTS = [
+const RESOURCES = [
   { category: 'Water Filtration', items: [
     { slug: 'cloud-ro', name: 'Cloud Reverse Osmosis System', desc: 'Under-sink RO system. Removes fluoride, chlorine, heavy metals, and pharmaceuticals. The one I have at home.', affiliate: true, note: '$100 off with this link', href: '#' },
   ]},
@@ -515,7 +515,7 @@ class Component extends DCLogic {
     femaleView: 'full',
     openLabRow: {},
     suppModalIdx: null,
-    prodOpen: {},
+    resOpen: {},
     buyOpen: {},
     interpOpen: false,
     interpUnlocked: false,
@@ -531,7 +531,7 @@ class Component extends DCLogic {
   };
 
   suppRingRef = React.createRef();
-  prodRingRef = React.createRef();
+  resRingRef = React.createRef();
   labsRingRef = React.createRef();
 
   applyRingScale(ref, dist, r) {
@@ -548,16 +548,16 @@ class Component extends DCLogic {
     const vy = (e.clientY - rect.top) * scaleFactor;
     const dist = Math.hypot(vx - 100, vy - 100);
     this.applyRingScale(this.suppRingRef, dist, 95);
-    this.applyRingScale(this.prodRingRef, dist, 65);
+    this.applyRingScale(this.resRingRef, dist, 65);
     this.applyRingScale(this.labsRingRef, dist, 35);
   };
   onHubMouseLeave = () => {
-    [this.suppRingRef, this.prodRingRef, this.labsRingRef].forEach(ref => {
+    [this.suppRingRef, this.resRingRef, this.labsRingRef].forEach(ref => {
       if (ref.current) ref.current.style.transform = 'scale(1)';
     });
   };
 
-  static ROUTE_COLOR = { labs: 'var(--color-labs-600)', supplements: 'var(--color-accent-2-600)', products: 'var(--color-accent)' };
+  static ROUTE_COLOR = { labs: 'var(--color-labs-600)', supplements: 'var(--color-accent-2-600)', resources: 'var(--color-accent)' };
 
   componentDidMount() {
     if (super.componentDidMount) super.componentDidMount();
@@ -634,7 +634,7 @@ class Component extends DCLogic {
         if (!history.state || history.state.route !== 'home') history.pushState({ route: 'home' }, '');
       } catch (err) {}
       this._navT2 = setTimeout(() => {
-        const refMap = { labs: this.labsRingRef, supplements: this.suppRingRef, products: this.prodRingRef };
+        const refMap = { labs: this.labsRingRef, supplements: this.suppRingRef, resources: this.resRingRef };
         const ref = refMap[prevRoute];
         let target = { x: window.innerWidth / 2, y: window.innerHeight / 2, size: 40 };
         if (ref && ref.current) {
@@ -654,7 +654,7 @@ class Component extends DCLogic {
   goHome = (e) => this.navigate('home', e);
   goLabs = (e) => this.navigate('labs', e);
   goSupplements = (e) => this.navigate('supplements', e);
-  goProducts = (e) => this.navigate('products', e);
+  goResources = (e) => this.navigate('resources', e);
 
   toggleLabsIntro = () => this.setState(s => ({ labsIntroOpen: !s.labsIntroOpen }));
   toggleMalePanel = () => this.setState(s => ({ labsOpenPanel: s.labsOpenPanel === 'male' ? null : 'male' }));
@@ -673,7 +673,7 @@ class Component extends DCLogic {
   closeSupp = () => this.setState({ suppModalIdx: null });
   closeSuppOnBackdrop = (e) => { if (e.target === e.currentTarget) this.closeSupp(); };
 
-  toggleProd = (slug) => this.setState(s => ({ prodOpen: { ...s.prodOpen, [slug]: !s.prodOpen[slug] } }));
+  toggleRes = (slug) => this.setState(s => ({ resOpen: { ...s.resOpen, [slug]: !s.resOpen[slug] } }));
   toggleBuy = (key) => this.setState(s => ({ buyOpen: { ...s.buyOpen, [key]: !s.buyOpen[key] } }));
 
   toggleInterp = () => this.setState(s => ({ interpOpen: !s.interpOpen }));
@@ -752,12 +752,12 @@ class Component extends DCLogic {
     }));
     const selectedSupp = this.state.suppModalIdx != null ? supplements[this.state.suppModalIdx] : {};
 
-    const products = PRODUCTS.map(cat => ({
+    const resources = RESOURCES.map(cat => ({
       ...cat,
       items: cat.items.map(item => ({
         ...item,
-        isOpen: !!this.state.prodOpen[item.slug],
-        toggle: () => this.toggleProd(item.slug),
+        isOpen: !!this.state.resOpen[item.slug],
+        toggle: () => this.toggleRes(item.slug),
         tagClass: item.affiliate ? 'tag tag-accent' : 'tag tag-neutral',
         tagLabel: item.affiliate ? 'Affiliate' : 'No affiliate',
         // Show the link whenever there's a real URL or a note worth displaying,
@@ -784,9 +784,9 @@ class Component extends DCLogic {
       isHome: route === 'home',
       isLabs: route === 'labs',
       isSupplements: route === 'supplements',
-      isProducts: route === 'products',
-      goHome: this.goHome, goLabs: this.goLabs, goSupplements: this.goSupplements, goProducts: this.goProducts,
-      suppRingRef: this.suppRingRef, prodRingRef: this.prodRingRef, labsRingRef: this.labsRingRef,
+      isResources: route === 'resources',
+      goHome: this.goHome, goLabs: this.goLabs, goSupplements: this.goSupplements, goResources: this.goResources,
+      suppRingRef: this.suppRingRef, resRingRef: this.resRingRef, labsRingRef: this.labsRingRef,
       onHubMouseMove: this.onHubMouseMove, onHubMouseLeave: this.onHubMouseLeave,
       overlayActive: this.state.overlayActive,
       overlayColor: this.state.overlayColor,
@@ -796,7 +796,7 @@ class Component extends DCLogic {
       overlaySizePx: (this.state.overlaySize || 0) + 'px',
       labsLinkColor: route === 'labs' ? 'var(--color-labs-700)' : muted,
       suppLinkColor: route === 'supplements' ? 'var(--color-accent-2-700)' : muted,
-      prodLinkColor: route === 'products' ? 'var(--color-accent-700)' : muted,
+      resLinkColor: route === 'resources' ? 'var(--color-accent-700)' : muted,
 
       labsIntroOpen: this.state.labsIntroOpen,
       labsIntroToggleLabel: this.state.labsIntroOpen ? 'Show less ▴' : 'Read more ▾',
@@ -838,7 +838,7 @@ class Component extends DCLogic {
       supplements, suppModalOpen: this.state.suppModalIdx != null, selectedSupp,
       closeSupp: this.closeSupp, closeSuppOnBackdrop: this.closeSuppOnBackdrop,
 
-      products, buy,
+      resources, buy,
     };
   }
 }
