@@ -25,7 +25,8 @@
 | Supplements (Top Pick, Alternative, Why I chose this, Dosing, Testing, affiliate link) | `SUPPLEMENTS` array — `{ badge, badgeClass, name, topPick, topPickLink?, topPickLinkNote?, alternative?, why, dosing?, testing?, nickNote? }`. Rendered as compact rows on the Supplements page, full detail in the modal (`suppModalOpen` / `selectedSupp`). |
 | Resources (products, and eventually books/PDFs/etc.) | `RESOURCES` array, grouped by `category` |
 | Where to Buy (Fullscript/Amazon/TrueMed) | `BUY` array — now lives on the **Supplements** page, not Resources |
-| Doctor-view intro sentences (male/female) | Inline `<p>` just above each `<table class="table">` in the `maleViewDoctor`/`femaleViewDoctor` blocks |
+| "For Your Doctor" view | Full-screen lightbox (`docOpen`/`docPanel`, `.doc-*` CSS), alphabetical, no branding. Per-panel note in `DOC_META`, female cycle-timing hints in `DOC_TIMING`. "Save PDF" builds a one-page PDF in-browser via `buildLabPdf()` (no library). Retest mode (`retestMode`/`skipLabs`, saved in localStorage) hides checked labs from the doctor list and PDF. |
+| Lab normal vs optimal ranges (shown when a lab row is expanded) | `RANGES` const, keyed by exact lab name; `opt`/`lab` can be `{ male, female }`. Optimal values come from api/interpret.js, with gaps filled from the Axe/Cole "25 Root-Cause Bloodwork Markers" guide. Keep interpret.js in sync if these change. |
 
 ## Notes
 

@@ -27,6 +27,27 @@
       /* Home hub is tiny and the page mostly empty on tall narrow phones — let it take up more room. */
       :root { --hub-size: min(380px, 92vw, 62vh); }
     }
+    /* "For your doctor" lightbox: full-screen white sheet on phones (no site chrome visible), centered card on desktop. */
+    .doc-backdrop { position: fixed; inset: 0; z-index: 10000; background: rgba(25,20,15,0.55); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    .doc-sheet { background: #fff; color: #111; width: 100%; max-width: 680px; min-height: 100%; box-sizing: border-box; padding: max(20px, env(safe-area-inset-top)) 18px max(28px, env(safe-area-inset-bottom)); font-family: var(--font-body); }
+    @media (min-width: 720px) { .doc-backdrop { align-items: center; padding: 32px 0; } .doc-sheet { min-height: 0; border-radius: 14px; padding: 28px 32px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); margin: auto; } }
+    .doc-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    .doc-table th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #666; padding: 8px 6px; border-bottom: 2px solid #222; white-space: nowrap; }
+    .doc-table td { padding: 9px 6px; border-bottom: 1px solid #e4e4e4; vertical-align: top; }
+    .doc-name { font-size: 15px; font-weight: 600; line-height: 1.35; }
+    .doc-timing { display: block; font-size: 12px; font-weight: 500; color: #8a4b2a; margin-top: 2px; }
+    .doc-code, .doc-icd { font-family: ui-monospace, Menlo, monospace; font-size: 14px; white-space: nowrap; }
+    .doc-code { font-weight: 700; }
+    .doc-icd { color: #444; }
+    .rng-wrap { margin: 0 4px 14px 26px; border: 1px solid var(--color-divider); border-radius: var(--radius-md); overflow: hidden; font-size: 13px; background: var(--color-bg); }
+    .rng-head, .rng-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; padding: 7px 10px; align-items: baseline; }
+    .rng-head { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-600); border-bottom: 1px solid var(--color-divider); }
+    .rng-opt-h { color: var(--color-accent-2-700); }
+    .rng-row + .rng-row { border-top: 1px solid var(--color-divider); }
+    .rng-m { font-weight: 600; }
+    .rng-lab { color: var(--color-neutral-600); }
+    .rng-opt { font-weight: 700; color: var(--color-accent-2-700); }
+    .rng-foot { font-size: 11px; color: var(--color-neutral-600); padding: 7px 10px; border-top: 1px solid var(--color-divider); line-height: 1.5; }
   </style>
 </helmet>
 
@@ -114,41 +135,45 @@
             </div>
             <p style="font-size:13px;line-height:1.7;background:var(--color-accent-100);border-radius:var(--radius-md);padding:var(--space-3);margin-bottom:var(--space-4);">Ask for labs to check that everything is optimal, not just normal. Day 1 requires a 12-hour fast. Day 2 does not. Hydrate well.</p>
 
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;margin:0 0 var(--space-2);">
+              <input type="checkbox" checked="{{ retestMode }}" onChange="{{ toggleRetest }}" style="width:18px;height:18px;accent-color:var(--color-accent-2-700);margin:0;">
+              Retesting? Hide labs you don't need again
+            </label>
+            <sc-if value="{{ retestMode }}"><p style="font-size:12px;line-height:1.6;color:var(--color-neutral-600);margin:0 0 var(--space-4);">Tap the circle next to any lab you don't need again (like Lp(a)). Checked labs are left off the doctor list and PDF. {{ skipSummary }}</p></sc-if>
             <sc-if value="{{ maleViewFull }}" hint-placeholder-val="{{ true }}">
               <sc-for list="{{ maleRows }}" as="row" hint-placeholder-count="6">
                 <sc-if value="{{ row.isDay }}">
                   <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-accent-700);border-bottom:1px solid var(--color-divider);padding-bottom:var(--space-2);margin:var(--space-6) 0 var(--space-3);">{{ row.label }}</div>
                 </sc-if>
                 <sc-if value="{{ row.isRow }}">
-                  <div style="border-bottom:1px solid var(--color-divider);">
-                    <button onClick="{{ row.toggle }}" style="width:100%;display:flex;align-items:baseline;gap:var(--space-2);padding:10px 4px;background:none;border:none;cursor:pointer;text-align:left;font:inherit;color:inherit;">
+                  <div style="border-bottom:1px solid var(--color-divider);opacity:{{ row.rowOpacity }};">
+                    <div style="display:flex;align-items:center;">
+                    <sc-if value="{{ retestMode }}">
+                      <button onClick="{{ row.toggleSkip }}" title="Don't need this one again" style="flex-shrink:0;width:26px;height:26px;margin-right:6px;border-radius:50%;border:1.5px solid {{ row.skipBorder }};background:{{ row.skipBg }};color:#fff;font-size:13px;font-weight:700;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;">{{ row.skipMark }}</button>
+                    </sc-if>
+                    <button onClick="{{ row.toggle }}" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--space-2);padding:10px 4px;background:none;border:none;cursor:pointer;text-align:left;font:inherit;color:inherit;">
                       <span style="font-size:11px;color:var(--color-neutral-500);width:18px;flex-shrink:0;">{{ row.num }}</span>
-                      <span style="flex:1;font-weight:600;font-size:14px;">{{ row.name }}</span>
+                      <span style="flex:1;font-weight:600;font-size:14px;text-decoration:{{ row.nameDeco }};">{{ row.name }}</span>
                       <sc-if value="{{ row.freqLabel }}"><span class="tag tag-neutral" style="font-size:9px;">{{ row.freqLabel }}</span></sc-if>
                     </button>
+                    </div>
                     <sc-if value="{{ row.isOpen }}">
                       <p style="font-size:13px;line-height:1.7;opacity:0.8;padding:0 4px 12px 26px;">{{ row.desc }}</p>
+                      <sc-if value="{{ row.hasRanges }}">
+                        <div class="rng-wrap">
+                          <div class="rng-head"><span>Marker</span><span>Lab normal</span><span class="rng-opt-h">Optimal</span></div>
+                          <sc-for list="{{ row.ranges }}" as="rg" hint-placeholder-count="1">
+                            <div class="rng-row"><span class="rng-m">{{ rg.m }}</span><span class="rng-lab">{{ rg.lab }}</span><span class="rng-opt">{{ rg.opt }}</span></div>
+                          </sc-for>
+                          <div class="rng-foot">Lab normal = typical reference range (varies by lab). Optimal = functional medicine target.</div>
+                        </div>
+                      </sc-if>
                     </sc-if>
                   </div>
                 </sc-if>
               </sc-for>
             </sc-if>
 
-            <sc-if value="{{ maleViewDoctor }}" hint-placeholder-val="{{ false }}">
-              <p style="font-size:13px;opacity:0.8;margin:0 0 var(--space-3);">Show this to your doctor or print it out. ICD-10 codes help them order the correct tests through Labcorp.</p>
-              <table class="table">
-                <thead><tr><th>Lab</th><th>Code</th><th>ICD-10</th></tr></thead>
-                <tbody>
-                <sc-for list="{{ maleRows }}" as="row" hint-placeholder-count="6">
-                  <sc-if value="{{ row.isDay }}"><tr><td colspan="3" style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-accent-700);background:var(--color-neutral-100);">{{ row.label }}</td></tr></sc-if>
-                  <sc-if value="{{ row.isRow }}"><tr><td style="font-weight:600;">{{ row.name }}</td><td style="font-family:monospace;">{{ row.code }}</td><td style="font-family:monospace;color:var(--color-neutral-600);">{{ row.icd }}</td></tr></sc-if>
-                </sc-for>
-                </tbody>
-              </table>
-              <div style="display:flex;justify-content:flex-end;margin-top:var(--space-3);">
-                <button class="btn btn-secondary" onClick="{{ printPanel }}">Print / Save PDF</button>
-              </div>
-            </sc-if>
           </div>
         </sc-if>
       </div>
@@ -175,41 +200,45 @@
             </div>
             <p style="font-size:13px;line-height:1.7;background:var(--color-accent-2-100);border-radius:var(--radius-md);padding:var(--space-3);margin-bottom:var(--space-4);"><strong>Day 1 (Cycle Day 3):</strong> book your draw on days 2, 3, or 4 of your cycle. <strong>Day 2 (Cycle Day 19–21):</strong> count 7 days back from your expected next period. Fast 10–12 hours for both draws.</p>
 
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;margin:0 0 var(--space-2);">
+              <input type="checkbox" checked="{{ retestMode }}" onChange="{{ toggleRetest }}" style="width:18px;height:18px;accent-color:var(--color-accent-2-700);margin:0;">
+              Retesting? Hide labs you don't need again
+            </label>
+            <sc-if value="{{ retestMode }}"><p style="font-size:12px;line-height:1.6;color:var(--color-neutral-600);margin:0 0 var(--space-4);">Tap the circle next to any lab you don't need again (like Lp(a)). Checked labs are left off the doctor list and PDF. {{ skipSummary }}</p></sc-if>
             <sc-if value="{{ femaleViewFull }}" hint-placeholder-val="{{ true }}">
               <sc-for list="{{ femaleRows }}" as="row" hint-placeholder-count="6">
                 <sc-if value="{{ row.isDay }}">
                   <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-accent-2-700);border-bottom:1px solid var(--color-divider);padding-bottom:var(--space-2);margin:var(--space-6) 0 var(--space-3);">{{ row.label }}</div>
                 </sc-if>
                 <sc-if value="{{ row.isRow }}">
-                  <div style="border-bottom:1px solid var(--color-divider);">
-                    <button onClick="{{ row.toggle }}" style="width:100%;display:flex;align-items:baseline;gap:var(--space-2);padding:10px 4px;background:none;border:none;cursor:pointer;text-align:left;font:inherit;color:inherit;">
+                  <div style="border-bottom:1px solid var(--color-divider);opacity:{{ row.rowOpacity }};">
+                    <div style="display:flex;align-items:center;">
+                    <sc-if value="{{ retestMode }}">
+                      <button onClick="{{ row.toggleSkip }}" title="Don't need this one again" style="flex-shrink:0;width:26px;height:26px;margin-right:6px;border-radius:50%;border:1.5px solid {{ row.skipBorder }};background:{{ row.skipBg }};color:#fff;font-size:13px;font-weight:700;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;">{{ row.skipMark }}</button>
+                    </sc-if>
+                    <button onClick="{{ row.toggle }}" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--space-2);padding:10px 4px;background:none;border:none;cursor:pointer;text-align:left;font:inherit;color:inherit;">
                       <span style="font-size:11px;color:var(--color-neutral-500);width:18px;flex-shrink:0;">{{ row.num }}</span>
-                      <span style="flex:1;font-weight:600;font-size:14px;">{{ row.name }}</span>
+                      <span style="flex:1;font-weight:600;font-size:14px;text-decoration:{{ row.nameDeco }};">{{ row.name }}</span>
                       <sc-if value="{{ row.freqLabel }}"><span class="tag tag-neutral" style="font-size:9px;">{{ row.freqLabel }}</span></sc-if>
                     </button>
+                    </div>
                     <sc-if value="{{ row.isOpen }}">
                       <p style="font-size:13px;line-height:1.7;opacity:0.8;padding:0 4px 12px 26px;">{{ row.desc }}</p>
+                      <sc-if value="{{ row.hasRanges }}">
+                        <div class="rng-wrap">
+                          <div class="rng-head"><span>Marker</span><span>Lab normal</span><span class="rng-opt-h">Optimal</span></div>
+                          <sc-for list="{{ row.ranges }}" as="rg" hint-placeholder-count="1">
+                            <div class="rng-row"><span class="rng-m">{{ rg.m }}</span><span class="rng-lab">{{ rg.lab }}</span><span class="rng-opt">{{ rg.opt }}</span></div>
+                          </sc-for>
+                          <div class="rng-foot">Lab normal = typical reference range (varies by lab). Optimal = functional medicine target.</div>
+                        </div>
+                      </sc-if>
                     </sc-if>
                   </div>
                 </sc-if>
               </sc-for>
             </sc-if>
 
-            <sc-if value="{{ femaleViewDoctor }}" hint-placeholder-val="{{ false }}">
-              <p style="font-size:13px;opacity:0.8;margin:0 0 var(--space-3);">Show this to your doctor or print it out. Day 1 labs on Cycle Day 3; Day 2 (progesterone) on Cycle Day 19–21.</p>
-              <table class="table">
-                <thead><tr><th>Lab</th><th>Code</th><th>ICD-10</th></tr></thead>
-                <tbody>
-                <sc-for list="{{ femaleRows }}" as="row" hint-placeholder-count="6">
-                  <sc-if value="{{ row.isDay }}"><tr><td colspan="3" style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-accent-2-700);background:var(--color-neutral-100);">{{ row.label }}</td></tr></sc-if>
-                  <sc-if value="{{ row.isRow }}"><tr><td style="font-weight:600;">{{ row.name }}</td><td style="font-family:monospace;">{{ row.code }}</td><td style="font-family:monospace;color:var(--color-neutral-600);">{{ row.icd }}</td></tr></sc-if>
-                </sc-for>
-                </tbody>
-              </table>
-              <div style="display:flex;justify-content:flex-end;margin-top:var(--space-3);">
-                <button class="btn btn-secondary" onClick="{{ printPanel }}">Print / Save PDF</button>
-              </div>
-            </sc-if>
           </div>
         </sc-if>
       </div>
@@ -391,6 +420,33 @@
     </div>
   </sc-if>
 
+  <sc-if value="{{ docOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="doc-backdrop" role="dialog" aria-modal="true" aria-label="Lab order list" onClick="{{ closeDocOnBackdrop }}">
+      <div class="doc-sheet">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+          <div>
+            <div style="font-size:22px;font-weight:700;letter-spacing:-0.01em;">Lab Order Request</div>
+            <div style="font-size:14px;color:#555;margin-top:3px;">{{ docSubtitle }}</div>
+          </div>
+          <button onClick="{{ closeDoc }}" aria-label="Close" style="flex-shrink:0;width:40px;height:40px;border-radius:50%;border:1px solid #ddd;background:#fff;color:#333;font-size:20px;line-height:1;cursor:pointer;padding:0;">×</button>
+        </div>
+        <p style="font-size:13px;color:#555;margin:10px 0 0;line-height:1.5;">{{ docNote }}</p>
+        <table class="doc-table">
+          <thead><tr><th>Test</th><th>Labcorp #</th><th>ICD-10</th></tr></thead>
+          <tbody>
+          <sc-for list="{{ docRows }}" as="d" hint-placeholder-count="6">
+            <tr><td class="doc-name">{{ d.name }}<sc-if value="{{ d.timing }}"><span class="doc-timing">{{ d.timing }}</span></sc-if></td><td class="doc-code">{{ d.code }}</td><td class="doc-icd">{{ d.icd }}</td></tr>
+          </sc-for>
+          </tbody>
+        </table>
+        <div style="display:flex;gap:10px;margin-top:20px;">
+          <button class="btn btn-primary" onClick="{{ saveDocPdf }}">Save PDF</button>
+          <button class="btn btn-secondary" onClick="{{ closeDoc }}">Close</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
@@ -450,20 +506,20 @@ const MALE_ROWS_RAW = [
   row(9,"C-Reactive Protein, Cardiac (hs-CRP)","120766","E78.5","Measures systemic inflammation. Elevated levels predict cardiovascular events better than cholesterol alone."),
   row(10,"Iron and Total Iron Binding Capacity (TIBC)","001321","E61.1","Iron deficiency is the most common nutrient deficiency worldwide. TIBC gives context to your iron level."),
   row(11,"Ferritin","004598","E61.1","Your iron storage marker. Both very low and very high ferritin are problematic and often missed on standard panels."),
-  row(12,"Phosphorus","001024","Z13.88","Involved in bone health, energy production, and kidney function. Often depleted in processed food-heavy diets."),
+  row(12,"Phosphorus","001024","Z13.89","Involved in bone health, energy production, and kidney function. Often depleted in processed food-heavy diets."),
   day('Day 2: No fast required'),
   row(13,"Homocysteine","706994","E78.5","Elevated levels indicate B-vitamin deficiency and raise risk for cardiovascular disease and cognitive decline."),
   row(14,"Thyroid Panel: TSH and Free T4","224576","Z13.29","Standard thyroid check. TSH alone misses a lot, but Free T4 shows how much hormone is actually circulating."),
   row(15,"Free T3","010389","Z13.29","The active thyroid hormone your cells actually use. Often suboptimal even when TSH looks fine."),
   row(16,"Thyroid Peroxidase (TPO) Antibody","006676","Z13.29","Detects Hashimoto's thyroiditis, the most common cause of hypothyroidism, often missed for years.","Every 3–5 yrs"),
-  row(17,"Thyroid Stimulating Immunoglobulin (TSI)","140747","Z13.29","Detects Graves' disease (autoimmune hyperthyroidism). Rules out the other side of the thyroid autoimmune spectrum.","Every 3–5 yrs"),
+  row(17,"Thyroid Stimulating Immunoglobulin (TSI)","140749","Z13.29","Detects Graves' disease (autoimmune hyperthyroidism). Rules out the other side of the thyroid autoimmune spectrum.","Every 3–5 yrs"),
   row(18,"Testosterone, Free and Total","140103","Z13.29","Total testosterone is often normal while free testosterone is low. You need both to get the full picture."),
   row(19,"Follicle-Stimulating Hormone (FSH)","004309","Z13.29","In men, elevated FSH can indicate testicular dysfunction. Useful context alongside testosterone levels."),
   row(20,"Vitamin D, 25-Hydroxy","081950","E55.9","Most people are deficient. Affects immune function, mood, bone health, testosterone production, and more."),
   row(21,"Vitamin B12 and Folate","000810","E72.11","Essential for nerve function, DNA synthesis, and methylation. Deficiency is common and consistently underdiagnosed."),
-  row(22,"Magnesium, RBC","080283","Z13.88","Serum magnesium is nearly useless, but RBC magnesium shows what's actually inside your cells. Most people are low."),
-  row(23,"OmegaCheck (Omega-3 and Omega-6 Profile)","823738","Z13.88","Measures your omega-3 index and omega-6/omega-3 ratio. Most people are severely omega-3 deficient."),
-  row(24,"Gamma-Glutamyl Transferase (GGT)","001958","Z13.88","An early liver stress marker. Elevated GGT can precede other liver enzymes and correlates with oxidative stress."),
+  row(22,"Magnesium, RBC","080283","Z13.89","Serum magnesium is nearly useless, but RBC magnesium shows what's actually inside your cells. Most people are low."),
+  row(23,"OmegaCheck (Omega-3 and Omega-6 Profile)","823738","Z13.89","Measures your omega-3 index and omega-6/omega-3 ratio. Most people are severely omega-3 deficient."),
+  row(24,"Gamma-Glutamyl Transferase (GGT)","001958","Z13.89","An early liver stress marker. Elevated GGT can precede other liver enzymes and correlates with oxidative stress."),
 ];
 
 const FEMALE_ROWS_RAW = [
@@ -481,7 +537,7 @@ const FEMALE_ROWS_RAW = [
   row(11,"Thyroid Panel: TSH and Free T4","224576","Z13.29","Standard thyroid check. TSH alone misses a lot, but Free T4 shows how much hormone is actually circulating."),
   row(12,"Free T3","010389","Z13.29","The active thyroid hormone your cells actually use. Often suboptimal even when TSH looks fine."),
   row(13,"Thyroid Peroxidase (TPO) Antibody","006676","Z13.29","Detects Hashimoto's thyroiditis, the most common thyroid condition in women, often undiagnosed for years.","Every 3–5 yrs"),
-  row(14,"Thyroid Stimulating Immunoglobulin (TSI)","140747","Z13.29","Detects Graves' disease (autoimmune hyperthyroidism). Rules out the other side of the thyroid autoimmune spectrum.","Every 3–5 yrs"),
+  row(14,"Thyroid Stimulating Immunoglobulin (TSI)","140749","Z13.29","Detects Graves' disease (autoimmune hyperthyroidism). Rules out the other side of the thyroid autoimmune spectrum.","Every 3–5 yrs"),
   row(15,"Thyroglobulin Antibody (TgAb)","006685","Z13.29","A second thyroid autoimmune marker. Some people make TgAb but not TPO antibodies, so you need both to catch all cases.","Every 3–5 yrs"),
   row(16,"17-OH Progesterone","070085","Z13.29","Screens for congenital adrenal hyperplasia, a common cause of androgen excess and irregular cycles often missed.","Test once"),
   day('Day 2: Cycle Day 19–21 (Fasting)'),
@@ -495,14 +551,115 @@ const FEMALE_ROWS_RAW = [
   row(24,"C-Reactive Protein, Cardiac (hs-CRP)","120766","E78.5","Systemic inflammation marker. Predicts cardiovascular events better than standard cholesterol panels."),
   row(25,"Iron and Total Iron Binding Capacity (TIBC)","001321","E61.1","Women are at much higher risk for iron deficiency due to menstruation. TIBC gives essential context."),
   row(26,"Ferritin","004598","E61.1","Iron storage marker. The most sensitive indicator of deficiency, often depleted before anemia develops."),
-  row(27,"Phosphorus","001024","Z13.88","Involved in bone health, energy production, and kidney function. Often low in processed food-heavy diets."),
+  row(27,"Phosphorus","001024","Z13.89","Involved in bone health, energy production, and kidney function. Often low in processed food-heavy diets."),
   row(28,"Homocysteine","706994","E78.5","Elevated levels indicate B-vitamin deficiency and raise risk for cardiovascular disease and cognitive decline."),
   row(29,"Vitamin D, 25-Hydroxy","081950","E55.9","Most people are deficient. Critical for immune function, mood, bone density, and hormonal balance."),
   row(30,"Vitamin B12 and Folate","000810","E72.11","Essential for nerve function, DNA synthesis, and fetal development. Deficiency is common and often missed."),
-  row(31,"Magnesium, RBC","080283","Z13.88","RBC magnesium shows intracellular stores, far more accurate than serum magnesium."),
-  row(32,"OmegaCheck (Omega-3 and Omega-6 Profile)","823738","Z13.88","Measures your omega-3 index and fatty acid ratios. Most people are severely omega-3 deficient."),
-  row(33,"Gamma-Glutamyl Transferase (GGT)","001958","Z13.88","An early liver stress and oxidative stress marker. Can flag problems before other liver enzymes shift."),
+  row(31,"Magnesium, RBC","080283","Z13.89","RBC magnesium shows intracellular stores, far more accurate than serum magnesium."),
+  row(32,"OmegaCheck (Omega-3 and Omega-6 Profile)","823738","Z13.89","Measures your omega-3 index and fatty acid ratios. Most people are severely omega-3 deficient."),
+  row(33,"Gamma-Glutamyl Transferase (GGT)","001958","Z13.89","An early liver stress and oxidative stress marker. Can flag problems before other liver enzymes shift."),
 ];
+
+
+// Normal (typical conventional/Labcorp reference) vs optimal (functional) ranges, shown when a lab row is expanded.
+// Optimal values: our established set (api/interpret.js), gaps filled from the Axe/Cole "25 Root-Cause Bloodwork Markers" guide.
+// `opt` / `lab` can be a string or { male, female }.
+const RANGES = {
+  'Comprehensive Metabolic Panel (CMP)': [{ m: 'Fasting glucose', lab: '70–99 mg/dL', opt: '70–85 mg/dL' }],
+  'NMR LipoProfile with Lipids': [
+    { m: 'LDL cholesterol', lab: '< 100 mg/dL', opt: '< 100 mg/dL' },
+    { m: 'HDL cholesterol', lab: '> 39 mg/dL', opt: '> 55 mg/dL' },
+    { m: 'Triglycerides', lab: '< 150 mg/dL', opt: '< 100 mg/dL' },
+  ],
+  'Apolipoprotein B': [{ m: 'ApoB', lab: '< 100 mg/dL', opt: '< 80 mg/dL' }],
+  'Lipoprotein(a)': [{ m: 'Lp(a)', lab: '< 75 nmol/L', opt: '< 75 nmol/L (< 30 mg/dL)' }],
+  'Hemoglobin A1c': [{ m: 'HbA1c', lab: '< 5.7%', opt: '4.8–5.3%' }],
+  'Insulin, Fasting': [{ m: 'Fasting insulin', lab: '< 25 uIU/mL', opt: '2–5 uIU/mL' }],
+  'C-Reactive Protein, Cardiac (hs-CRP)': [{ m: 'hs-CRP', lab: '< 3.0 mg/L', opt: '< 0.5 mg/L' }],
+  'Ferritin': [{ m: 'Ferritin', lab: '15–400 ng/mL', opt: { male: '70–150 ng/mL', female: '70–100 ng/mL' } }],
+  'Homocysteine': [{ m: 'Homocysteine', lab: '< 15 umol/L', opt: '< 7 umol/L' }],
+  'Thyroid Panel: TSH and Free T4': [
+    { m: 'TSH', lab: '0.45–4.5 mIU/L', opt: '1.0–2.5 mIU/L' },
+    { m: 'Free T4', lab: '0.82–1.77 ng/dL', opt: '1.1–1.5 ng/dL' },
+  ],
+  'Free T3': [{ m: 'Free T3', lab: '2.3–4.2 pg/mL', opt: '3.2–4.2 pg/mL' }],
+  'Testosterone, Free and Total': [
+    { m: 'Total testosterone', lab: '264–916 ng/dL', opt: '600–900 ng/dL' },
+    { m: 'Free testosterone', lab: '5–21 pg/mL', opt: '15–25 pg/mL' },
+  ],
+  'Progesterone': [{ m: 'Progesterone (luteal)', lab: '5–20 ng/mL', opt: '15–25 ng/mL' }],
+  'Vitamin D, 25-Hydroxy': [{ m: 'Vitamin D', lab: '30–100 ng/mL', opt: '60–80 ng/mL' }],
+  'Vitamin B12 and Folate': [{ m: 'Vitamin B12', lab: '232–1245 pg/mL', opt: '600–900 pg/mL' }],
+  'Magnesium, RBC': [{ m: 'RBC magnesium', lab: '4.0–6.4 mg/dL', opt: '5.5–7.0 mg/dL' }],
+  'OmegaCheck (Omega-3 and Omega-6 Profile)': [{ m: 'Omega-3 index', lab: '≥ 4%', opt: '≥ 8%' }],
+  'Gamma-Glutamyl Transferase (GGT)': [{ m: 'GGT', lab: '< 50 U/L', opt: '< 20 U/L' }],
+};
+function rangesFor(name, panel) {
+  const pick = (v) => (v && typeof v === 'object') ? v[panel] : v;
+  return (RANGES[name] || []).map((r) => ({ m: r.m, lab: pick(r.lab), opt: pick(r.opt) })).filter((r) => r.lab && r.opt);
+}
+
+// Cycle-timing hints shown next to these tests in the doctor list / PDF (female panel only).
+const DOC_TIMING = {
+  'Follicle-Stimulating Hormone (FSH)': 'Draw cycle day 2–4',
+  'Luteinizing Hormone (LH)': 'Draw cycle day 2–4',
+  'Estradiol': 'Draw cycle day 2–4',
+  'Progesterone': 'Draw cycle day 19–21',
+};
+const DOC_META = {
+  male: { label: 'Male panel', note: 'Fasting draw (12 hours). All tests via Labcorp.' },
+  female: { label: 'Female panel', note: 'Fasting draw (10–12 hours). Cycle-timed tests are noted. All tests via Labcorp.' },
+};
+const SKIP_KEY = 'pn-lab-skip-v1';
+const RETEST_KEY = 'pn-lab-retest-v1';
+
+// Builds a one-page, brand-free US Letter PDF of the lab list (no libraries; standard Helvetica).
+function buildLabPdf(title, subtitle, note, rows) {
+  const W = 612, H = 792, M = 54;
+  const enc = (str) => String(str || '')
+    .replace(/[\\()]/g, (m) => '\\' + m)
+    .replace(/[–—]/g, '\\226').replace(/·/g, '\\267').replace(/ü/g, '\\374')
+    .replace(/[^\x20-\x7E]/g, '');
+  const ops = [];
+  const text = (x, y, size, font, str, gray) => ops.push((gray ? '0.4 g ' : '0 g ') + 'BT /' + font + ' ' + size + ' Tf ' + x + ' ' + y + ' Td (' + enc(str) + ') Tj ET');
+  const hline = (y, gray, w) => ops.push(gray + ' G ' + w + ' w ' + M + ' ' + y + ' m ' + (W - M) + ' ' + y + ' l S');
+  let y = H - M - 6;
+  text(M, y, 20, 'F2', title); y -= 20;
+  text(M, y, 11, 'F1', subtitle, true); y -= 16;
+  if (note) { text(M, y, 9.5, 'F1', note, true); y -= 14; }
+  y -= 12;
+  const cCode = 392, cIcd = 482;
+  text(M, y, 8.5, 'F2', 'TEST', true); text(cCode, y, 8.5, 'F2', 'LABCORP #', true); text(cIcd, y, 8.5, 'F2', 'ICD-10', true);
+  y -= 7; hline(y, 0.1, 1.2);
+  const avail = y - M;
+  const rh = Math.max(15, Math.min(24, avail / Math.max(rows.length, 1)));
+  const fs = rh >= 19 ? 11 : rh >= 16.5 ? 10 : 9;
+  rows.forEach((r) => {
+    const base = y - rh + (rh - fs) / 2 + 1.5;
+    text(M, base, fs, 'F2', r.name);
+    if (r.timing) text(M + 2 + r.name.length * fs * 0.56, base + 0.5, fs - 2, 'F1', '  ' + r.timing, true);
+    text(cCode, base, fs, 'F1', r.code);
+    text(cIcd, base, fs, 'F1', r.icd);
+    y -= rh; hline(y, 0.82, 0.5);
+  });
+  const stream = ops.join('\n');
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream',
+    '<< /Title (' + enc(title + ' - ' + subtitle) + ') >>',
+  ];
+  let out = '%PDF-1.4\n';
+  const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+  const xref = out.length;
+  out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R /Info 7 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+  return new Blob([out], { type: 'application/pdf' });
+}
 
 const SITE_PASSWORD = 'markhyman';
 
@@ -514,6 +671,9 @@ class Component extends DCLogic {
     maleView: 'full',
     femaleView: 'full',
     openLabRow: {},
+    docPanel: null,
+    retestMode: false,
+    skipLabs: {},
     suppModalIdx: null,
     resOpen: {},
     buyOpen: {},
@@ -564,8 +724,14 @@ class Component extends DCLogic {
     if (!history.state) history.replaceState({ route: 'home' }, '');
     window.addEventListener('popstate', this.onPopState);
     document.addEventListener('keydown', this.onKeyDown);
+    try {
+      const skip = JSON.parse(localStorage.getItem(SKIP_KEY) || '{}');
+      const retest = localStorage.getItem(RETEST_KEY) === '1';
+      this.setState({ skipLabs: skip && typeof skip === 'object' ? skip : {}, retestMode: retest });
+    } catch (err) {}
   }
   componentWillUnmount() {
+    this.unlockScroll();
     window.removeEventListener('popstate', this.onPopState);
     document.removeEventListener('keydown', this.onKeyDown);
     this.clearNavTimers();
@@ -573,7 +739,8 @@ class Component extends DCLogic {
   }
 
   onKeyDown = (e) => {
-    if (e.key === 'Escape' && this.state.suppModalIdx != null) this.closeSupp();
+    if (e.key === 'Escape' && this.state.docPanel) this.closeDoc();
+    else if (e.key === 'Escape' && this.state.suppModalIdx != null) this.closeSupp();
   };
 
   onPopState = (e) => {
@@ -660,14 +827,61 @@ class Component extends DCLogic {
   toggleMalePanel = () => this.setState(s => ({ labsOpenPanel: s.labsOpenPanel === 'male' ? null : 'male' }));
   toggleFemalePanel = () => this.setState(s => ({ labsOpenPanel: s.labsOpenPanel === 'female' ? null : 'female' }));
   setMaleFull = () => this.setState({ maleView: 'full' });
-  setMaleDoctor = () => this.setState({ maleView: 'doctor' });
+  setMaleDoctor = () => this.openDoc('male');
   setFemaleFull = () => this.setState({ femaleView: 'full' });
-  setFemaleDoctor = () => this.setState({ femaleView: 'doctor' });
+  setFemaleDoctor = () => this.openDoc('female');
   toggleLabRow = (panel, num) => {
     const key = panel + ':' + num;
     this.setState(s => ({ openLabRow: { ...s.openLabRow, [key]: !s.openLabRow[key] } }));
   };
-  printPanel = () => window.print();
+  lockScroll = () => { document.documentElement.style.overflow = 'hidden'; document.body.style.overflow = 'hidden'; };
+  unlockScroll = () => { document.documentElement.style.overflow = ''; document.body.style.overflow = ''; };
+  openDoc = (panel) => {
+    this.setState({ docPanel: panel, [panel + 'View']: 'doctor' });
+    this.lockScroll();
+  };
+  closeDoc = () => {
+    const panel = this.state.docPanel;
+    this.unlockScroll();
+    this.setState(panel ? { docPanel: null, [panel + 'View']: 'full' } : { docPanel: null });
+  };
+  closeDocOnBackdrop = (e) => { if (e.target === e.currentTarget) this.closeDoc(); };
+  toggleRetest = () => this.setState((s) => {
+    const retestMode = !s.retestMode;
+    try { localStorage.setItem(RETEST_KEY, retestMode ? '1' : '0'); } catch (err) {}
+    return { retestMode };
+  });
+  toggleSkip = (panel, name) => this.setState((s) => {
+    const key = panel + ':' + name;
+    const skipLabs = { ...s.skipLabs };
+    if (skipLabs[key]) delete skipLabs[key]; else skipLabs[key] = true;
+    try { localStorage.setItem(SKIP_KEY, JSON.stringify(skipLabs)); } catch (err) {}
+    return { skipLabs };
+  });
+  isSkipped = (panel, name) => this.state.retestMode && !!this.state.skipLabs[panel + ':' + name];
+  docRowsFor = (panel) => {
+    if (!panel) return [];
+    const raw = panel === 'male' ? MALE_ROWS_RAW : FEMALE_ROWS_RAW;
+    return raw
+      .filter((r) => r.isRow && !this.isSkipped(panel, r.name))
+      .map((r) => ({ name: r.name, code: r.code, icd: r.icd, timing: panel === 'female' ? (DOC_TIMING[r.name] || '') : '' }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+  };
+  docSubtitleFor = (panel, n) => panel ? (DOC_META[panel].label + ' · ' + n + ' tests · Labcorp') : '';
+  saveDocPdf = () => {
+    const panel = this.state.docPanel;
+    if (!panel) return;
+    const rows = this.docRowsFor(panel);
+    const blob = buildLabPdf('Lab Order Request', this.docSubtitleFor(panel, rows.length), DOC_META[panel].note, rows);
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, '_blank');
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = url; a.download = 'lab-order-' + panel + '.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
 
   openSupp = (idx) => this.setState({ suppModalIdx: idx });
   closeSupp = () => this.setState({ suppModalIdx: null });
@@ -735,7 +949,15 @@ class Component extends DCLogic {
   buildRows(raw, panel) {
     return raw.map(r => {
       if (r.isDay) return r;
-      return { ...r, isOpen: !!this.state.openLabRow[panel + ':' + r.num], toggle: () => this.toggleLabRow(panel, r.num), freqLabel: r.freq };
+      const skipped = this.isSkipped(panel, r.name);
+      return {
+        ...r, isOpen: !!this.state.openLabRow[panel + ':' + r.num], toggle: () => this.toggleLabRow(panel, r.num), freqLabel: r.freq,
+        toggleSkip: () => this.toggleSkip(panel, r.name),
+        ranges: rangesFor(r.name, panel), hasRanges: rangesFor(r.name, panel).length > 0,
+        skipMark: skipped ? '✓' : '', skipBg: skipped ? 'var(--color-accent-2-700)' : 'transparent',
+        skipBorder: skipped ? 'var(--color-accent-2-700)' : 'var(--color-neutral-400)',
+        rowOpacity: skipped ? 0.5 : 1, nameDeco: skipped ? 'line-through' : 'none',
+      };
     });
   }
 
@@ -815,7 +1037,16 @@ class Component extends DCLogic {
 
       maleRows: this.buildRows(MALE_ROWS_RAW, 'male'),
       femaleRows: this.buildRows(FEMALE_ROWS_RAW, 'female'),
-      printPanel: this.printPanel,
+      docOpen: !!this.state.docPanel,
+      docRows: this.docRowsFor(this.state.docPanel),
+      docSubtitle: this.docSubtitleFor(this.state.docPanel, this.docRowsFor(this.state.docPanel).length),
+      docNote: this.state.docPanel ? DOC_META[this.state.docPanel].note : '',
+      closeDoc: this.closeDoc, closeDocOnBackdrop: this.closeDocOnBackdrop, saveDocPdf: this.saveDocPdf,
+      retestMode: this.state.retestMode, toggleRetest: this.toggleRetest,
+      skipSummary: (() => {
+        const n = Object.keys(this.state.skipLabs).filter((k) => this.state.skipLabs[k]).length;
+        return n ? ('(' + n + ' checked)') : '';
+      })(),
 
       interpOpen: this.state.interpOpen,
       interpToggleLabel: this.state.interpOpen ? 'Hide' : 'Open',
