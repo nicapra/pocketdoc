@@ -31,14 +31,12 @@
     .doc-backdrop { position: fixed; inset: 0; z-index: 10000; background: rgba(25,20,15,0.55); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     .doc-sheet { background: #fff; color: #111; width: 100%; max-width: 680px; min-height: 100%; box-sizing: border-box; padding: max(20px, env(safe-area-inset-top)) 18px max(28px, env(safe-area-inset-bottom)); font-family: var(--font-body); }
     @media (min-width: 720px) { .doc-backdrop { align-items: center; padding: 32px 0; } .doc-sheet { min-height: 0; border-radius: 14px; padding: 28px 32px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); margin: auto; } }
-    .doc-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
-    .doc-table th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #666; padding: 8px 6px; border-bottom: 2px solid #222; white-space: nowrap; }
-    .doc-table td { padding: 9px 6px; border-bottom: 1px solid #e4e4e4; vertical-align: top; }
-    .doc-name { font-size: 15px; font-weight: 600; line-height: 1.35; }
+    .doc-list { list-style: none; margin: 10px 0 0; padding: 0; border-top: 2px solid #222; }
+    .doc-list li { padding: 10px 2px; border-bottom: 1px solid #e4e4e4; }
+    .doc-name { display: block; font-size: 16px; font-weight: 600; line-height: 1.35; }
     .doc-timing { display: block; font-size: 12px; font-weight: 500; color: #8a4b2a; margin-top: 2px; }
-    .doc-code, .doc-icd { font-family: ui-monospace, Menlo, monospace; font-size: 14px; white-space: nowrap; }
-    .doc-code { font-weight: 700; }
-    .doc-icd { color: #444; }
+    .doc-codes { display: block; font-size: 12px; color: #888; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .doc-codes-btn { background: none; border: none; padding: 6px 0; margin-top: 4px; font: inherit; font-size: 12px; color: #888; text-decoration: underline; cursor: pointer; }
     .rng-wrap { margin: 0 4px 14px 26px; border: 1px solid var(--color-divider); border-radius: var(--radius-md); overflow: hidden; font-size: 13px; background: var(--color-bg); }
     .rng-head, .rng-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; padding: 7px 10px; align-items: baseline; }
     .rng-head { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-600); border-bottom: 1px solid var(--color-divider); }
@@ -431,14 +429,12 @@
           <button onClick="{{ closeDoc }}" aria-label="Close" style="flex-shrink:0;width:40px;height:40px;border-radius:50%;border:1px solid #ddd;background:#fff;color:#333;font-size:20px;line-height:1;cursor:pointer;padding:0;">×</button>
         </div>
         <p style="font-size:13px;color:#555;margin:10px 0 0;line-height:1.5;">{{ docNote }}</p>
-        <table class="doc-table">
-          <thead><tr><th>Test</th><th>Labcorp #</th><th>ICD-10</th></tr></thead>
-          <tbody>
+        <button class="doc-codes-btn" onClick="{{ toggleDocCodes }}">{{ docCodesLabel }}</button>
+        <ul class="doc-list">
           <sc-for list="{{ docRows }}" as="d" hint-placeholder-count="6">
-            <tr><td class="doc-name">{{ d.name }}<sc-if value="{{ d.timing }}"><span class="doc-timing">{{ d.timing }}</span></sc-if></td><td class="doc-code">{{ d.code }}</td><td class="doc-icd">{{ d.icd }}</td></tr>
+            <li><span class="doc-name">{{ d.name }}</span><sc-if value="{{ d.timing }}"><span class="doc-timing">{{ d.timing }}</span></sc-if><sc-if value="{{ docCodes }}"><span class="doc-codes">Labcorp {{ d.code }} · ICD-10 {{ d.icd }}</span></sc-if></li>
           </sc-for>
-          </tbody>
-        </table>
+        </ul>
         <div style="display:flex;gap:10px;margin-top:20px;">
           <button class="btn btn-primary" onClick="{{ saveDocPdf }}">Save PDF</button>
           <button class="btn btn-secondary" onClick="{{ closeDoc }}">Close</button>
@@ -516,7 +512,7 @@ const MALE_ROWS_RAW = [
   row(18,"Testosterone, Free and Total","140103","Z13.29","Total testosterone is often normal while free testosterone is low. You need both to get the full picture."),
   row(19,"Follicle-Stimulating Hormone (FSH)","004309","Z13.29","In men, elevated FSH can indicate testicular dysfunction. Useful context alongside testosterone levels."),
   row(20,"Vitamin D, 25-Hydroxy","081950","E55.9","Most people are deficient. Affects immune function, mood, bone health, testosterone production, and more."),
-  row(21,"Vitamin B12 and Folate","000810","E72.11","Essential for nerve function, DNA synthesis, and methylation. Deficiency is common and consistently underdiagnosed."),
+  row(21,"Vitamin B12 and Folate","000810","Z13.21","Essential for nerve function, DNA synthesis, and methylation. Deficiency is common and consistently underdiagnosed."),
   row(22,"Magnesium, RBC","080283","Z13.89","Serum magnesium is nearly useless, but RBC magnesium shows what's actually inside your cells. Most people are low."),
   row(23,"OmegaCheck (Omega-3 and Omega-6 Profile)","823738","Z13.89","Measures your omega-3 index and omega-6/omega-3 ratio. Most people are severely omega-3 deficient."),
   row(24,"Gamma-Glutamyl Transferase (GGT)","001958","Z13.89","An early liver stress marker. Elevated GGT can precede other liver enzymes and correlates with oxidative stress."),
@@ -554,7 +550,7 @@ const FEMALE_ROWS_RAW = [
   row(27,"Phosphorus","001024","Z13.89","Involved in bone health, energy production, and kidney function. Often low in processed food-heavy diets."),
   row(28,"Homocysteine","706994","E78.5","Elevated levels indicate B-vitamin deficiency and raise risk for cardiovascular disease and cognitive decline."),
   row(29,"Vitamin D, 25-Hydroxy","081950","E55.9","Most people are deficient. Critical for immune function, mood, bone density, and hormonal balance."),
-  row(30,"Vitamin B12 and Folate","000810","E72.11","Essential for nerve function, DNA synthesis, and fetal development. Deficiency is common and often missed."),
+  row(30,"Vitamin B12 and Folate","000810","Z13.21","Essential for nerve function, DNA synthesis, and fetal development. Deficiency is common and often missed."),
   row(31,"Magnesium, RBC","080283","Z13.89","RBC magnesium shows intracellular stores, far more accurate than serum magnesium."),
   row(32,"OmegaCheck (Omega-3 and Omega-6 Profile)","823738","Z13.89","Measures your omega-3 index and fatty acid ratios. Most people are severely omega-3 deficient."),
   row(33,"Gamma-Glutamyl Transferase (GGT)","001958","Z13.89","An early liver stress and oxidative stress marker. Can flag problems before other liver enzymes shift."),
@@ -607,14 +603,14 @@ const DOC_TIMING = {
   'Progesterone': 'Draw cycle day 19–21',
 };
 const DOC_META = {
-  male: { label: 'Male panel', note: 'Fasting draw (12 hours). All tests via Labcorp.' },
-  female: { label: 'Female panel', note: 'Fasting draw (10–12 hours). Cycle-timed tests are noted. All tests via Labcorp.' },
+  male: { label: 'Male panel', note: 'Fasting draw (12 hours).' },
+  female: { label: 'Female panel', note: 'Fasting draw (10–12 hours). Cycle-timed tests are noted.' },
 };
 const SKIP_KEY = 'pn-lab-skip-v1';
 const RETEST_KEY = 'pn-lab-retest-v1';
 
 // Builds a one-page, brand-free US Letter PDF of the lab list (no libraries; standard Helvetica).
-function buildLabPdf(title, subtitle, note, rows) {
+function buildLabPdf(title, subtitle, note, rows, showCodes) {
   const W = 612, H = 792, M = 54;
   const enc = (str) => String(str || '')
     .replace(/[\\()]/g, (m) => '\\' + m)
@@ -628,8 +624,9 @@ function buildLabPdf(title, subtitle, note, rows) {
   text(M, y, 11, 'F1', subtitle, true); y -= 16;
   if (note) { text(M, y, 9.5, 'F1', note, true); y -= 14; }
   y -= 12;
-  const cCode = 392, cIcd = 482;
-  text(M, y, 8.5, 'F2', 'TEST', true); text(cCode, y, 8.5, 'F2', 'LABCORP #', true); text(cIcd, y, 8.5, 'F2', 'ICD-10', true);
+  const cCode = 400, cIcd = 484;
+  text(M, y, 8.5, 'F2', 'TEST', true);
+  if (showCodes) { text(cCode, y, 7.5, 'F1', 'LABCORP #', true); text(cIcd, y, 7.5, 'F1', 'ICD-10', true); }
   y -= 7; hline(y, 0.1, 1.2);
   const avail = y - M;
   const rh = Math.max(15, Math.min(24, avail / Math.max(rows.length, 1)));
@@ -638,8 +635,7 @@ function buildLabPdf(title, subtitle, note, rows) {
     const base = y - rh + (rh - fs) / 2 + 1.5;
     text(M, base, fs, 'F2', r.name);
     if (r.timing) text(M + 2 + r.name.length * fs * 0.56, base + 0.5, fs - 2, 'F1', '  ' + r.timing, true);
-    text(cCode, base, fs, 'F1', r.code);
-    text(cIcd, base, fs, 'F1', r.icd);
+    if (showCodes) { text(cCode, base + 0.5, fs - 2, 'F1', r.code, true); text(cIcd, base + 0.5, fs - 2, 'F1', r.icd, true); }
     y -= rh; hline(y, 0.82, 0.5);
   });
   const stream = ops.join('\n');
@@ -672,6 +668,7 @@ class Component extends DCLogic {
     femaleView: 'full',
     openLabRow: {},
     docPanel: null,
+    docCodes: false,
     retestMode: false,
     skipLabs: {},
     suppModalIdx: null,
@@ -837,7 +834,7 @@ class Component extends DCLogic {
   lockScroll = () => { document.documentElement.style.overflow = 'hidden'; document.body.style.overflow = 'hidden'; };
   unlockScroll = () => { document.documentElement.style.overflow = ''; document.body.style.overflow = ''; };
   openDoc = (panel) => {
-    this.setState({ docPanel: panel, [panel + 'View']: 'doctor' });
+    this.setState({ docPanel: panel, docCodes: false, [panel + 'View']: 'doctor' });
     this.lockScroll();
   };
   closeDoc = () => {
@@ -845,6 +842,7 @@ class Component extends DCLogic {
     this.unlockScroll();
     this.setState(panel ? { docPanel: null, [panel + 'View']: 'full' } : { docPanel: null });
   };
+  toggleDocCodes = () => this.setState((s) => ({ docCodes: !s.docCodes }));
   closeDocOnBackdrop = (e) => { if (e.target === e.currentTarget) this.closeDoc(); };
   toggleRetest = () => this.setState((s) => {
     const retestMode = !s.retestMode;
@@ -867,12 +865,12 @@ class Component extends DCLogic {
       .map((r) => ({ name: r.name, code: r.code, icd: r.icd, timing: panel === 'female' ? (DOC_TIMING[r.name] || '') : '' }))
       .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
   };
-  docSubtitleFor = (panel, n) => panel ? (DOC_META[panel].label + ' · ' + n + ' tests · Labcorp') : '';
+  docSubtitleFor = (panel, n) => panel ? (DOC_META[panel].label + ' · ' + n + ' tests') : '';
   saveDocPdf = () => {
     const panel = this.state.docPanel;
     if (!panel) return;
     const rows = this.docRowsFor(panel);
-    const blob = buildLabPdf('Lab Order Request', this.docSubtitleFor(panel, rows.length), DOC_META[panel].note, rows);
+    const blob = buildLabPdf('Lab Order Request', this.docSubtitleFor(panel, rows.length), DOC_META[panel].note, rows, this.state.docCodes);
     const url = URL.createObjectURL(blob);
     const win = window.open(url, '_blank');
     if (!win) {
@@ -1042,6 +1040,8 @@ class Component extends DCLogic {
       docSubtitle: this.docSubtitleFor(this.state.docPanel, this.docRowsFor(this.state.docPanel).length),
       docNote: this.state.docPanel ? DOC_META[this.state.docPanel].note : '',
       closeDoc: this.closeDoc, closeDocOnBackdrop: this.closeDocOnBackdrop, saveDocPdf: this.saveDocPdf,
+      docCodes: this.state.docCodes, toggleDocCodes: this.toggleDocCodes,
+      docCodesLabel: this.state.docCodes ? 'Hide codes' : 'Show codes (Labcorp # and ICD-10)',
       retestMode: this.state.retestMode, toggleRetest: this.toggleRetest,
       skipSummary: (() => {
         const n = Object.keys(this.state.skipLabs).filter((k) => this.state.skipLabs[k]).length;
